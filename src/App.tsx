@@ -311,30 +311,42 @@ export function App() {
       else if (st === 'missed') missedCount++;
     }
 
-    setState((prev) => ({
-      ...prev,
-      blister: {
-        ...prev.blister,
-        packStartDate: today,
-      },
-      settings: {
-        ...prev.settings,
-        packsInStock: Math.max(0, prev.settings.packsInStock - 1),
-      },
-      history: [
-        {
-          id: `pack-${Date.now()}`,
-          brandName: prev.blister.brandName,
-          startDate,
-          endDate,
-          totalPills: totalPhysicalPills,
-          takenCount,
-          lateCount,
-          missedCount,
+    setState((prev) => {
+      // Clear entries overlapping the new blister starting today so the new pack is 100% full,
+      // while preserving all historical entries before today in the calendar.
+      const nextEntries: typeof prev.entries = {};
+      for (const [dateKey, entry] of Object.entries(prev.entries)) {
+        if (dateKey < today) {
+          nextEntries[dateKey] = entry;
+        }
+      }
+
+      return {
+        ...prev,
+        blister: {
+          ...prev.blister,
+          packStartDate: today,
         },
-        ...prev.history,
-      ],
-    }));
+        entries: nextEntries,
+        settings: {
+          ...prev.settings,
+          packsInStock: Math.max(0, prev.settings.packsInStock - 1),
+        },
+        history: [
+          {
+            id: `pack-${Date.now()}`,
+            brandName: prev.blister.brandName,
+            startDate,
+            endDate,
+            totalPills: totalPhysicalPills,
+            takenCount,
+            lateCount,
+            missedCount,
+          },
+          ...prev.history,
+        ],
+      };
+    });
 
     setActiveTab('blister');
     showToast('Neuer Blister ab heute gestartet! 🎉');

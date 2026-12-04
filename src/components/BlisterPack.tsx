@@ -417,6 +417,24 @@ export const BlisterPack: React.FC<BlisterPackProps> = ({
     return () => window.cancelAnimationFrame(raf);
   }, [isCatBowl, config.columns, currentSheet, totalPhysicalPills]);
 
+  // When a brand-new blister starts (all pockets full again), wake & return cat cleanly to the top
+  useEffect(() => {
+    if (poppedCount > 0 || eatingBowlIndex !== null) return;
+    setActiveBlock(0);
+    setSelectedPill(null);
+    if (!isCatBowl) return;
+    stopWalkingMotion();
+    clearActionTimers();
+    clearRoamTimers();
+    setPawPrints([]);
+    const cardW = cardRef.current?.clientWidth || 320;
+    const pt = { x: cardW / 2, y: 34 };
+    catPosRef.current = pt;
+    setCatPos(pt);
+    setCatFacing('left');
+    setCatState('idle');
+  }, [poppedCount, eatingBowlIndex, isCatBowl]);
+
   // AUTONOMOUS COZY LIFE: After eating at least 1 bowl, stroll -> sniff -> stroll -> curl up & sleep!
   useEffect(() => {
     if (!isCatBowl || poppedCount === 0 || eatingBowlIndex !== null || catState !== 'idle') {
